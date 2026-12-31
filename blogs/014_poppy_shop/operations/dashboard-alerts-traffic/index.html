@@ -1,0 +1,517 @@
+<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-bguv2lll"> <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>주문 생성기로 숫자를 맞춰 본 운영 dashboard와 알림 | noisonnoiton</title><link rel="canonical" href="https://noisonnoiton.github.io/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/"/><link rel="alternate" hreflang="ko" href="https://noisonnoiton.github.io/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/"/><link rel="alternate" hreflang="en" href="https://noisonnoiton.github.io/en/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/"/><link rel="sitemap" href="/sitemap-index.xml"/><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2230004543175741" crossorigin="anonymous"></script><script async src="https://www.googletagmanager.com/gtag/js?id=G-0BHX9CF6JP"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-0BHX9CF6JP');</script><link href="https://noisonnoiton.github.io/blog/rss.xml" rel="alternate" title="noisonnoiton blog" type="application/rss+xml"/><link rel="shortcut icon" href="/favicon.png" type="image/png"/><meta name="generator" content="Astro v6.1.1"/><meta name="generator" content="Starlight v0.38.2"/><meta property="og:title" content="주문 생성기로 숫자를 맞춰 본 운영 dashboard와 알림"/><meta property="og:type" content="article"/><meta property="og:url" content="https://noisonnoiton.github.io/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/"/><meta property="og:locale" content="ko_KR"/><meta property="og:description" content="가짜 회원 20명이 주문 200개를 넣는 Rust CLI를 먼저 만들고, 그 요약을 기준으로 관리자 화면의 합계와 Grafana dashboard의 숫자를 대조했다. 대조에서 틀린 숫자 두 개가 나왔고 알림 규칙은 다섯 개만 두었다."/><meta name="description" content="가짜 회원 20명이 주문 200개를 넣는 Rust CLI를 먼저 만들고, 그 요약을 기준으로 관리자 화면의 합계와 Grafana dashboard의 숫자를 대조했다. 대조에서 틀린 숫자 두 개가 나왔고 알림 규칙은 다섯 개만 두었다."/><meta name="google-site-verification" content="5Cf8lzznSYAmH9JYOQxyE3AsnKWj_ZeCZ8P8jxnP3L4"/><meta name="naver-site-verification" content="d3c1f1b07eacea0cd9a3c3c03468e5c8bafe6393"/><meta property="og:site_name" content="noisonnoiton"/><meta name="twitter:card" content="summary_large_image"/><meta name="author" content="noisonnoiton"/><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://noisonnoiton.github.io/"},{"@type":"ListItem","position":2,"name":"Blogs","item":"https://noisonnoiton.github.io/blogs/"},{"@type":"ListItem","position":3,"name":"014 Poppy Shop","item":"https://noisonnoiton.github.io/blogs/014_poppy_shop/"},{"@type":"ListItem","position":4,"name":"Operations","item":"https://noisonnoiton.github.io/blogs/014_poppy_shop/operations/"},{"@type":"ListItem","position":5,"name":"주문 생성기로 숫자를 맞춰 본 운영 dashboard와 알림","item":"https://noisonnoiton.github.io/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/"}]}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"주문 생성기로 숫자를 맞춰 본 운영 dashboard와 알림","description":"가짜 회원 20명이 주문 200개를 넣는 Rust CLI를 먼저 만들고, 그 요약을 기준으로 관리자 화면의 합계와 Grafana dashboard의 숫자를 대조했다. 대조에서 틀린 숫자 두 개가 나왔고 알림 규칙은 다섯 개만 두었다.","inLanguage":"ko","url":"https://noisonnoiton.github.io/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/","mainEntityOfPage":"https://noisonnoiton.github.io/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/","author":{"@type":"Person","name":"noisonnoiton"},"publisher":{"@type":"Organization","name":"noisonnoiton","url":"https://noisonnoiton.github.io/"},"datePublished":"2027-01-01T00:00:00.000Z","dateModified":"2026-12-31T12:06:54.000Z"}</script><meta property="og:image" content="https://noisonnoiton.github.io/og-default.png"/><meta name="twitter:image" content="https://noisonnoiton.github.io/og-default.png"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><link rel="alternate" type="application/rss+xml" title="noisonnoiton (한국어)" href="https://noisonnoiton.github.io/rss.xml"><script>
+(function() {
+  var ALL_LOCALES = [
+    { code: 'ko', label: '🇰🇷 한국어', prefix: '' },
+    { code: 'en', label: '🇺🇸 English', prefix: '/en' },
+    { code: 'fr', label: '🇫🇷 Français', prefix: '/fr' },
+  ];
+  var ROOT = ALL_LOCALES[0];
+
+  function availableLocales(bare) {
+    if (bare === '/') return ALL_LOCALES;
+    if (bare.startsWith('/blog/')) return [ROOT];
+    return ALL_LOCALES.filter(function(locale) { return locale.code !== 'fr'; });
+  }
+
+  function detectCurrent() {
+    var p = window.location.pathname;
+    for (var i = 1; i < ALL_LOCALES.length; i++) {
+      if (p === ALL_LOCALES[i].prefix || p.startsWith(ALL_LOCALES[i].prefix + '/')) return ALL_LOCALES[i];
+    }
+    return ROOT;
+  }
+
+  function stripLocale(path) {
+    for (var i = 1; i < ALL_LOCALES.length; i++) {
+      if (path === ALL_LOCALES[i].prefix) return '/';
+      if (path.startsWith(ALL_LOCALES[i].prefix + '/')) return path.slice(ALL_LOCALES[i].prefix.length);
+    }
+    return path;
+  }
+
+  function buildPath(locale, bare) {
+    if (locale.prefix === '') return bare;
+    return locale.prefix + (bare === '/' ? '/' : bare);
+  }
+
+  function createSelector() {
+    var header = document.querySelector('header.header');
+    if (!header || document.getElementById('locale-selector')) return;
+
+    var current = detectCurrent();
+    var bare = stripLocale(window.location.pathname);
+    var locales = availableLocales(bare);
+    document.querySelectorAll('starlight-lang-select').forEach(function(el) {
+      // Keep the custom selector next to Search; remove Starlight's duplicate.
+      el.style.display = 'none';
+    });
+    if (locales.length === 1 && current.code === 'ko') return;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'locale-selector';
+    wrap.style.cssText = 'position:relative;display:inline-flex;align-items:center;z-index:100;';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = current.label;
+    btn.setAttribute('aria-label', current.label);
+    btn.style.cssText = [
+      'display:inline-flex;align-items:center;gap:0.25rem',
+      'padding:0.25rem 0.55rem',
+      'border:1px solid var(--sl-color-gray-5)',
+      'border-radius:1rem',
+      'font-size:0.78rem;font-weight:500',
+      'color:var(--sl-color-text)',
+      'background:transparent',
+      'cursor:pointer',
+      'white-space:nowrap',
+      'transition:background 0.15s',
+    ].join(';');
+    btn.addEventListener('mouseenter', function() { btn.style.background = 'var(--sl-color-gray-6)'; });
+    btn.addEventListener('mouseleave', function() { btn.style.background = 'transparent'; });
+
+    var menu = document.createElement('div');
+    menu.style.cssText = [
+      'display:none;position:absolute;top:calc(100% + 4px);right:0',
+      'background:var(--sl-color-bg-nav)',
+      'border:1px solid var(--sl-color-gray-5)',
+      'border-radius:0.5rem',
+      'padding:0.25rem 0',
+      'box-shadow:0 4px 12px rgba(0,0,0,0.15)',
+      'min-width:130px',
+      'z-index:200',
+    ].join(';');
+
+    locales.forEach(function(loc) {
+      var item = document.createElement('a');
+      item.textContent = loc.label;
+      item.href = buildPath(loc, bare);
+      item.style.cssText = [
+        'display:block;padding:0.4rem 0.75rem',
+        'font-size:0.8rem;color:var(--sl-color-text)',
+        'text-decoration:none;white-space:nowrap',
+        'transition:background 0.1s',
+      ].join(';');
+
+      if (loc.code === current.code) {
+        item.style.fontWeight = '700';
+        item.style.background = 'var(--sl-color-gray-6)';
+      }
+
+      item.addEventListener('mouseenter', function() { item.style.background = 'var(--sl-color-gray-6)'; });
+      item.addEventListener('mouseleave', function() {
+        item.style.background = loc.code === current.code ? 'var(--sl-color-gray-6)' : 'transparent';
+      });
+
+      item.addEventListener('click', function(e) {
+        e.preventDefault();
+        if (loc.code === current.code) { menu.style.display = 'none'; return; }
+        var dest = buildPath(loc, bare);
+        fetch(dest, { method: 'HEAD' }).then(function(r) {
+          if (r.ok) {
+            window.location.href = dest;
+          } else {
+            window.location.href = loc.prefix || '/';
+          }
+        }).catch(function() {
+          window.location.href = loc.prefix || '/';
+        });
+      });
+
+      menu.appendChild(item);
+    });
+
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+    });
+    document.addEventListener('click', function() { menu.style.display = 'none'; });
+
+    wrap.appendChild(btn);
+    wrap.appendChild(menu);
+
+    var search = header.querySelector('site-search') || header.querySelector('.search-toggle');
+    if (search) {
+      search.parentElement.insertBefore(wrap, search);
+    } else {
+      header.appendChild(wrap);
+    }
+  }
+
+  function init() {
+    createSelector();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  document.addEventListener('astro:page-load', function() {
+    var old = document.getElementById('locale-selector');
+    if (old) old.remove();
+    createSelector();
+  });
+})();
+</script><script>
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+</script><template id="theme-icons"><svg aria-hidden="true" class="light astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg aria-hidden="true" class="dark astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg aria-hidden="true" class="auto astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></template><link rel="stylesheet" href="/_astro/print.DNXP8c50.css" media="print"><style>.archive-total:where(.astro-bdepfles){color:var(--sl-color-gray-3);font-size:var(--sl-text-sm);margin-block:0 1rem}.archive-years:where(.astro-bdepfles){display:flex;flex-wrap:wrap;gap:.5rem;margin-block-end:2.5rem;position:sticky;top:0;z-index:1;background:var(--sl-color-bg);padding-block:.6rem}.archive-year-chip:where(.astro-bdepfles){border:1px solid var(--sl-color-gray-5);border-radius:999px;padding:.25rem .85rem;text-decoration:none;color:var(--sl-color-white);font-size:var(--sl-text-sm);white-space:nowrap}.archive-year-chip:where(.astro-bdepfles):hover{background:var(--sl-color-gray-6);border-color:var(--sl-color-accent)}.archive-year-count:where(.astro-bdepfles){color:var(--sl-color-gray-3);font-weight:400;font-size:.85em}.archive-section:where(.astro-bdepfles){margin-block-end:2.5rem}.archive-section:where(.astro-bdepfles) h2:where(.astro-bdepfles){border-block-end:1px solid var(--sl-color-gray-5);padding-block-end:.35rem;margin-block-end:1rem;scroll-margin-block-start:6rem}.archive-month:where(.astro-bdepfles){margin-block-end:1.25rem}.archive-month:where(.astro-bdepfles) h3:where(.astro-bdepfles){font-size:var(--sl-text-base);color:var(--sl-color-gray-2);margin-block:0 .5rem}.archive-month:where(.astro-bdepfles) ul:where(.astro-bdepfles){list-style:none;padding:0;margin:0}.archive-month:where(.astro-bdepfles) li:where(.astro-bdepfles){display:flex;gap:.75rem;align-items:baseline;padding-block:.3rem}.archive-month:where(.astro-bdepfles) time:where(.astro-bdepfles){color:var(--sl-color-gray-3);font-size:var(--sl-text-xs);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:2.75rem;text-align:right}.archive-month:where(.astro-bdepfles) a:where(.astro-bdepfles){color:var(--sl-color-gray-1);text-decoration:none}.archive-month:where(.astro-bdepfles) a:where(.astro-bdepfles):hover{color:var(--sl-color-text-accent);text-decoration:underline}.archive-month:where(.astro-bdepfles) a:where(.astro-bdepfles):visited{color:var(--sl-color-gray-3)}@media(max-width:42rem){.archive-month:where(.astro-bdepfles) li:where(.astro-bdepfles){flex-direction:row;gap:.6rem}.archive-month:where(.astro-bdepfles) time:where(.astro-bdepfles){min-width:2.25rem}}
+.topic-map:where(.astro-ayxpvskg){display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:1rem;margin-block:1rem 0}.topic-card:where(.astro-ayxpvskg){display:flex;flex-direction:column;border:1px solid var(--sl-color-gray-5);border-radius:.75rem;padding:1.1rem 1.25rem;background:var(--sl-color-bg-nav)}.topic-card:where(.astro-ayxpvskg)>*{margin:0}.topic-title:where(.astro-ayxpvskg){font-size:var(--sl-text-lg);display:flex;gap:.5rem;align-items:baseline}.topic-title:where(.astro-ayxpvskg) a:where(.astro-ayxpvskg){color:var(--sl-color-white);text-decoration:none}.topic-title:where(.astro-ayxpvskg) a:where(.astro-ayxpvskg):hover{color:var(--sl-color-text-accent)}.topic-summary:where(.astro-ayxpvskg){margin-top:.5rem!important;color:var(--sl-color-gray-2);font-size:var(--sl-text-sm);line-height:1.55}.topic-label:where(.astro-ayxpvskg){margin-top:.9rem!important;color:var(--sl-color-gray-3);font-size:var(--sl-text-xs);text-transform:uppercase;letter-spacing:.04em}.topic-articles:where(.astro-ayxpvskg){margin-top:.35rem!important;padding-inline-start:1.1rem;font-size:var(--sl-text-sm)}.topic-articles:where(.astro-ayxpvskg) li:where(.astro-ayxpvskg)+li:where(.astro-ayxpvskg){margin-top:.3rem}.topic-articles:where(.astro-ayxpvskg) a:where(.astro-ayxpvskg){color:var(--sl-color-gray-1)}.topic-articles:where(.astro-ayxpvskg) a:where(.astro-ayxpvskg):hover{color:var(--sl-color-text-accent)}.topic-hub-link:where(.astro-ayxpvskg){margin-top:auto!important;padding-top:.9rem;font-size:var(--sl-text-sm);font-weight:600;color:var(--sl-color-text-accent);text-decoration:none}
+.count:where(.astro-bu4jbvld){font-size:var(--sl-text-xl);font-weight:600}
+[data-has-toc] :is(.right-sidebar-panel,mobile-starlight-toc){display:none}[data-has-toc] .main-frame{padding-top:var(--sl-nav-height)}.preview:where(.astro-dr56dw7m){display:flex;flex-direction:column;gap:1.5rem}h2:where(.astro-dr56dw7m){margin-bottom:1.5rem}h2:where(.astro-dr56dw7m) a:where(.astro-dr56dw7m){text-decoration:none}.posts:where(.astro-xaz7kpyh){display:flex;flex-direction:column;gap:3rem}
+</style>
+<link rel="stylesheet" href="/_astro/middleware.DZI66PdX.css">
+<style>.content-panel:first-of-type{display:none}.content-panel:nth-of-type(2){border-top:none}
+</style>
+<link rel="stylesheet" href="/_astro/Code.DXg3XF4Z.css"><script type="module" src="/_astro/page.BIhdncjw.js"></script><meta name="deployment-source-sha" content="19189bd79895172f41678f590bf315430594ed89"></head> <body class="astro-bguv2lll"> <a href="#_top" class="astro-7q3lir66">콘텐츠로 이동</a> <div class="page sl-flex astro-vrdttmbt"> <header class="header astro-vrdttmbt"><div class="site-header-shell astro-3ef6ksr2"> <div class="header astro-kmkmnagf"> <div class="title-wrapper sl-flex astro-kmkmnagf"> <a href="/" class="site-title sl-flex astro-m46x6ez3">  <img class="astro-m46x6ez3" alt="춘식이" src="/_astro/choonsik-logo.D3sQniIZ.webp" width="192" height="192">  <span class="astro-m46x6ez3" translate="no"> noisonnoiton </span> </a> </div> <div class="sl-flex print:hidden astro-kmkmnagf"> <site-search class="astro-kmkmnagf astro-v37mnknz" data-translations="{&#34;placeholder&#34;:&#34;검색&#34;}"> <button data-open-modal disabled aria-label="검색" aria-keyshortcuts="Control+K" class="astro-v37mnknz"> <svg aria-hidden="true" class="astro-v37mnknz astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg> <span class="sl-hidden md:sl-block astro-v37mnknz" aria-hidden="true">검색</span> <kbd class="sl-hidden md:sl-flex astro-v37mnknz" style="display: none;"> <kbd class="astro-v37mnknz">Ctrl</kbd><kbd class="astro-v37mnknz">K</kbd> </kbd> </button> <dialog style="padding:0" aria-label="검색" class="astro-v37mnknz"> <div class="dialog-frame sl-flex astro-v37mnknz">  <button data-close-modal class="sl-flex md:sl-hidden astro-v37mnknz"> 취소 </button> <div class="search-container astro-v37mnknz"> <div id="starlight__search" class="astro-v37mnknz"></div> </div> </div> </dialog> </site-search>  <script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script> <script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.BdDgbKxW.js"></script>  </div> <div class="sl-hidden md:sl-flex print:hidden right-group astro-kmkmnagf"> <div class="sl-flex social-icons astro-kmkmnagf"> <a href="https://github.com/noisonnoiton" rel="me" class="sl-flex astro-wy4te6ga"><span class="sr-only astro-wy4te6ga">GitHub</span><svg aria-hidden="true" class="astro-wy4te6ga astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a><a href="https://noisonnoiton.github.io/blog/rss.xml" rel="me" class="sl-flex astro-wy4te6ga"><span class="sr-only astro-wy4te6ga">RSS</span><svg aria-hidden="true" class="astro-wy4te6ga astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M2.88 16.88a3 3 0 0 0 0 4.24 3 3 0 0 0 4.24 0 3 3 0 0 0-4.24-4.24Zm2.83 2.83a1 1 0 0 1-1.42-1.42 1 1 0 0 1 1.42 0 1 1 0 0 1 0 1.42ZM5 12a1 1 0 0 0 0 2 5 5 0 0 1 5 5 1 1 0 0 0 2 0 7 7 0 0 0-7-7Zm0-4a1 1 0 0 0 0 2 9 9 0 0 1 9 9 1 1 0 0 0 2 0 11.08 11.08 0 0 0-3.22-7.78A11.08 11.08 0 0 0 5 8Zm10.61.39A15.11 15.11 0 0 0 5 4a1 1 0 0 0 0 2 13 13 0 0 1 13 13 1 1 0 0 0 2 0 15.11 15.11 0 0 0-4.39-10.61Z"/></svg></a> </div> <starlight-theme-select>  <label style="--sl-select-width: 6.25em" class="astro-4yphtoen"> <span class="sr-only astro-4yphtoen">테마 선택</span> <svg aria-hidden="true" class="icon label-icon astro-4yphtoen astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg> <select autocomplete="off" class="astro-4yphtoen"> <option value="dark" class="astro-4yphtoen">어두운 테마</option><option value="light" class="astro-4yphtoen">밝은 테마</option><option value="auto" selected class="astro-4yphtoen">자동</option> </select> <svg aria-hidden="true" class="icon caret astro-4yphtoen astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg> </label> </starlight-theme-select>  <script>
+	StarlightThemeProvider.updatePickers();
+</script> <script type="module">const r="starlight-theme",o=e=>e==="auto"||e==="dark"||e==="light"?e:"auto",c=()=>o(typeof localStorage<"u"&&localStorage.getItem(r));function n(e){typeof localStorage<"u"&&localStorage.setItem(r,e==="light"||e==="dark"?e:"")}const l=()=>matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";function t(e){StarlightThemeProvider.updatePickers(e),document.documentElement.dataset.theme=e==="auto"?l():e,n(e)}matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{c()==="auto"&&t("auto")});class s extends HTMLElement{constructor(){super(),t(c()),this.querySelector("select")?.addEventListener("change",a=>{a.currentTarget instanceof HTMLSelectElement&&t(o(a.currentTarget.value))})}}customElements.define("starlight-theme-select",s);</script> <starlight-lang-select><label style="--sl-select-width: 7em" class="astro-4yphtoen"> <span class="sr-only astro-4yphtoen">언어 선택</span> <svg aria-hidden="true" class="icon label-icon astro-4yphtoen astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path fill-rule="evenodd" d="M8.516 3a.94.94 0 0 0-.941.94v1.15H2.94a.94.94 0 1 0 0 1.882h7.362a7.422 7.422 0 0 1-1.787 3.958 7.42 7.42 0 0 1-1.422-2.425.94.94 0 1 0-1.774.627 9.303 9.303 0 0 0 1.785 3.043 7.422 7.422 0 0 1-4.164 1.278.94.94 0 1 0 0 1.881 9.303 9.303 0 0 0 5.575-1.855 9.303 9.303 0 0 0 4.11 1.74l-.763 1.525a.968.968 0 0 0-.016.034l-1.385 2.77a.94.94 0 1 0 1.683.841l1.133-2.267h5.806l1.134 2.267a.94.94 0 0 0 1.683-.841l-1.385-2.769a.95.95 0 0 0-.018-.036l-3.476-6.951a.94.94 0 0 0-1.682 0l-1.82 3.639a7.423 7.423 0 0 1-3.593-1.256 9.303 9.303 0 0 0 2.27-5.203h1.894a.94.94 0 0 0 0-1.881H9.456V3.94A.94.94 0 0 0 8.516 3Zm6.426 11.794a1.068 1.068 0 0 1-.02.039l-.703 1.407h3.924l-1.962-3.924-1.24 2.478Z" clip-rule="evenodd"/></svg> <select autocomplete="off" class="astro-4yphtoen"> <option value="/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/" class="astro-4yphtoen">한국어</option><option value="/en/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/" class="astro-4yphtoen">English</option> </select> <svg aria-hidden="true" class="icon caret astro-4yphtoen astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg> </label></starlight-lang-select><script type="module">class s extends HTMLElement{constructor(){super();const e=this.querySelector("select");e&&(e.addEventListener("change",t=>{t.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=t.currentTarget.value)}),window.addEventListener("pageshow",t=>{if(!t.persisted)return;const n=e.querySelector("option[selected]")?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}}customElements.define("starlight-lang-select",s);</script> </div> </div> <nav class="site-header-nav astro-3ef6ksr2" aria-label="블로그 탐색"> <a href="/topics/" class="astro-3ef6ksr2">기술 주제</a> </nav> </div></header> <nav class="sidebar print:hidden astro-vrdttmbt" aria-label="메인"> <starlight-menu-button class="print:hidden astro-jif73yzw"> <button aria-expanded="false" aria-label="메뉴" aria-controls="starlight__sidebar" class="sl-flex md:sl-hidden astro-jif73yzw"> <svg aria-hidden="true" class="open-menu astro-jif73yzw astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg> <svg aria-hidden="true" class="close-menu astro-jif73yzw astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg> </button> </starlight-menu-button> <script type="module">class s extends HTMLElement{constructor(){super(),this.btn=this.querySelector("button"),this.btn.addEventListener("click",()=>this.toggleExpanded());const t=this.closest("nav");t&&t.addEventListener("keyup",e=>this.closeOnEscape(e))}setExpanded(t){this.setAttribute("aria-expanded",String(t)),document.body.toggleAttribute("data-mobile-menu-expanded",t)}toggleExpanded(){this.setExpanded(this.getAttribute("aria-expanded")!=="true")}closeOnEscape(t){t.code==="Escape"&&(this.setExpanded(!1),this.btn.focus())}}customElements.define("starlight-menu-button",s);</script>  <div id="starlight__sidebar" class="sidebar-pane astro-vrdttmbt"> <div class="sidebar-content sl-flex astro-vrdttmbt"> <nav class="sidebar-switcher astro-ssfzsv2f" aria-label="주요 영역"> <a class="sidebar-switcher-link astro-ssfzsv2f" href="/topics/">Tech</a> <a class="sidebar-switcher-link sidebar-archive-link astro-ssfzsv2f" href="/archive/">연도별 글 목록</a> <div class="sidebar-section-divider astro-ssfzsv2f" role="separator"></div> <a class="sidebar-switcher-link astro-ssfzsv2f" href="/blogs/014_poppy_shop/" aria-current="true">poppy-shop 시리즈</a> <div class="sidebar-section-divider astro-ssfzsv2f" role="separator"></div> <a class="sidebar-switcher-link astro-ssfzsv2f" href="/blog/">Blog</a> </nav> <sl-sidebar-state-persist data-hash="187t8lx" class="astro-kku4brbg"> <script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script>  <ul class="top-level astro-3ii7xxms"> <li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/" class="large astro-3ii7xxms"> <span class="astro-3ii7xxms">Overview</span>  </a> </li><li class="astro-3ii7xxms"> <details open class="astro-3ii7xxms"> <summary class="astro-3ii7xxms"> <span class="group-label astro-3ii7xxms"> <span class="large astro-3ii7xxms">AIDD 작업 방식</span>  </span> <svg aria-hidden="true" class="caret astro-3ii7xxms astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg> </summary> <sl-sidebar-restore data-index="0"></sl-sidebar-restore> <ul class="astro-3ii7xxms"> <li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/aidd/intent-spec-tasks/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">intent, spec, tasks</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/aidd/builders-and-reviewer/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">builder 셋과 reviewer 하나</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/aidd/skills-hooks-after-two-months/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">skill과 hook, 그 뒤</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/aidd/human-gates/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">사람이 쥔 것</span>  </a> </li> </ul> </details> </li><li class="astro-3ii7xxms"> <details open class="astro-3ii7xxms"> <summary class="astro-3ii7xxms"> <span class="group-label astro-3ii7xxms"> <span class="large astro-3ii7xxms">AI 리뷰</span>  </span> <svg aria-hidden="true" class="caret astro-3ii7xxms astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg> </summary> <sl-sidebar-restore data-index="1"></sl-sidebar-restore> <ul class="astro-3ii7xxms"> <li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/review/what-review-caught/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">리뷰가 잡은 것</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/review/what-review-missed/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">리뷰가 놓친 것</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/review/evidence-tables/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">근거 표와 재리뷰</span>  </a> </li> </ul> </details> </li><li class="astro-3ii7xxms"> <details open class="astro-3ii7xxms"> <summary class="astro-3ii7xxms"> <span class="group-label astro-3ii7xxms"> <span class="large astro-3ii7xxms">Event 기반 MSA</span>  </span> <svg aria-hidden="true" class="caret astro-3ii7xxms astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg> </summary> <sl-sidebar-restore data-index="2"></sl-sidebar-restore> <ul class="astro-3ii7xxms"> <li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/events/outbox-idempotent-consumer/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">Outbox와 idempotent consumer</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/events/order-saga-table/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">주문 Saga를 표로 두기</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/events/contract-first-asyncapi/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">계약 먼저(AsyncAPI)</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/events/hexagonal-archunit/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">Hexagonal과 ArchUnit</span>  </a> </li> </ul> </details> </li><li class="astro-3ii7xxms"> <details open class="astro-3ii7xxms"> <summary class="astro-3ii7xxms"> <span class="group-label astro-3ii7xxms"> <span class="large astro-3ii7xxms">Rust · Go · Agent · WASM</span>  </span> <svg aria-hidden="true" class="caret astro-3ii7xxms astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg> </summary> <sl-sidebar-restore data-index="3"></sl-sidebar-restore> <ul class="astro-3ii7xxms"> <li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/polyglot/why-rust-and-go/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">Rust와 Go를 들인 이유</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/polyglot/rust-search-service/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">Rust search 서비스</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/polyglot/shopping-agent-mcp/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">Go 쇼핑 agent와 MCP</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/polyglot/wasm-browser-image/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">browser에서 사진 줄이기(WASM)</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/polyglot/wasmtime-tool-runtime/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">wasmtime 도구 runtime</span>  </a> </li> </ul> </details> </li><li class="astro-3ii7xxms"> <details open class="astro-3ii7xxms"> <summary class="astro-3ii7xxms"> <span class="group-label astro-3ii7xxms"> <span class="large astro-3ii7xxms">CI와 배포</span>  </span> <svg aria-hidden="true" class="caret astro-3ii7xxms astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg> </summary> <sl-sidebar-restore data-index="4"></sl-sidebar-restore> <ul class="astro-3ii7xxms"> <li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/delivery/ci-changed-images/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">바뀐 서비스만 image 만들기</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/delivery/aks-kustomize-kubectl/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">kustomize와 kubectl로 AKS 배포</span>  </a> </li> </ul> </details> </li><li class="astro-3ii7xxms"> <details open class="astro-3ii7xxms"> <summary class="astro-3ii7xxms"> <span class="group-label astro-3ii7xxms"> <span class="large astro-3ii7xxms">관측 · 테스트 · 보안</span>  </span> <svg aria-hidden="true" class="caret astro-3ii7xxms astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg> </summary> <sl-sidebar-restore data-index="5"></sl-sidebar-restore> <ul class="astro-3ii7xxms"> <li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/operations/otel-lgtm/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">OpenTelemetry와 LGTM</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/" aria-current="page" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">dashboard, 알림, 주문 생성기</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/operations/testcontainers-no-h2/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">Testcontainers와 H2 금지</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/operations/playwright-e2e/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">Playwright e2e</span>  </a> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/operations/security-audit/" class="astro-3ii7xxms"> <span class="astro-3ii7xxms">보안 점검</span>  </a> </li> </ul> </details> </li><li class="astro-3ii7xxms"> <a href="/blogs/014_poppy_shop/retrospective/" class="large astro-3ii7xxms"> <span class="astro-3ii7xxms">회고</span>  </a> </li> </ul>  <script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script> </sl-sidebar-state-persist> <div class="md:sl-hidden"> <div class="mobile-preferences sl-flex astro-wu23bvmt"> <div class="social-icons astro-wu23bvmt"> <a href="https://github.com/noisonnoiton" rel="me" class="sl-flex astro-wy4te6ga"><span class="sr-only astro-wy4te6ga">GitHub</span><svg aria-hidden="true" class="astro-wy4te6ga astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a><a href="https://noisonnoiton.github.io/blog/rss.xml" rel="me" class="sl-flex astro-wy4te6ga"><span class="sr-only astro-wy4te6ga">RSS</span><svg aria-hidden="true" class="astro-wy4te6ga astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M2.88 16.88a3 3 0 0 0 0 4.24 3 3 0 0 0 4.24 0 3 3 0 0 0-4.24-4.24Zm2.83 2.83a1 1 0 0 1-1.42-1.42 1 1 0 0 1 1.42 0 1 1 0 0 1 0 1.42ZM5 12a1 1 0 0 0 0 2 5 5 0 0 1 5 5 1 1 0 0 0 2 0 7 7 0 0 0-7-7Zm0-4a1 1 0 0 0 0 2 9 9 0 0 1 9 9 1 1 0 0 0 2 0 11.08 11.08 0 0 0-3.22-7.78A11.08 11.08 0 0 0 5 8Zm10.61.39A15.11 15.11 0 0 0 5 4a1 1 0 0 0 0 2 13 13 0 0 1 13 13 1 1 0 0 0 2 0 15.11 15.11 0 0 0-4.39-10.61Z"/></svg></a> </div> <starlight-theme-select>  <label style="--sl-select-width: 6.25em" class="astro-4yphtoen"> <span class="sr-only astro-4yphtoen">테마 선택</span> <svg aria-hidden="true" class="icon label-icon astro-4yphtoen astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg> <select autocomplete="off" class="astro-4yphtoen"> <option value="dark" class="astro-4yphtoen">어두운 테마</option><option value="light" class="astro-4yphtoen">밝은 테마</option><option value="auto" selected class="astro-4yphtoen">자동</option> </select> <svg aria-hidden="true" class="icon caret astro-4yphtoen astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg> </label> </starlight-theme-select>  <script>
+	StarlightThemeProvider.updatePickers();
+</script>  <starlight-lang-select><label style="--sl-select-width: 7em" class="astro-4yphtoen"> <span class="sr-only astro-4yphtoen">언어 선택</span> <svg aria-hidden="true" class="icon label-icon astro-4yphtoen astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path fill-rule="evenodd" d="M8.516 3a.94.94 0 0 0-.941.94v1.15H2.94a.94.94 0 1 0 0 1.882h7.362a7.422 7.422 0 0 1-1.787 3.958 7.42 7.42 0 0 1-1.422-2.425.94.94 0 1 0-1.774.627 9.303 9.303 0 0 0 1.785 3.043 7.422 7.422 0 0 1-4.164 1.278.94.94 0 1 0 0 1.881 9.303 9.303 0 0 0 5.575-1.855 9.303 9.303 0 0 0 4.11 1.74l-.763 1.525a.968.968 0 0 0-.016.034l-1.385 2.77a.94.94 0 1 0 1.683.841l1.133-2.267h5.806l1.134 2.267a.94.94 0 0 0 1.683-.841l-1.385-2.769a.95.95 0 0 0-.018-.036l-3.476-6.951a.94.94 0 0 0-1.682 0l-1.82 3.639a7.423 7.423 0 0 1-3.593-1.256 9.303 9.303 0 0 0 2.27-5.203h1.894a.94.94 0 0 0 0-1.881H9.456V3.94A.94.94 0 0 0 8.516 3Zm6.426 11.794a1.068 1.068 0 0 1-.02.039l-.703 1.407h3.924l-1.962-3.924-1.24 2.478Z" clip-rule="evenodd"/></svg> <select autocomplete="off" class="astro-4yphtoen"> <option value="/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/" class="astro-4yphtoen">한국어</option><option value="/en/blogs/014_poppy_shop/operations/dashboard-alerts-traffic/" class="astro-4yphtoen">English</option> </select> <svg aria-hidden="true" class="icon caret astro-4yphtoen astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg> </label></starlight-lang-select> </div> </div> </div> </div> </nav> <div class="main-frame astro-vrdttmbt">  <script type="module">const a=document.getElementById("starlight__sidebar"),n=a?.querySelector("sl-sidebar-state-persist"),o="sl-sidebar-state",i=()=>{let t=[];const e=n?.dataset.hash||"";try{const s=sessionStorage.getItem(o),r=JSON.parse(s||"{}");Array.isArray(r.open)&&r.hash===e&&(t=r.open)}catch{}return{hash:e,open:t,scroll:a?.scrollTop||0}},c=t=>{try{sessionStorage.setItem(o,JSON.stringify(t))}catch{}},d=()=>c(i()),l=(t,e)=>{const s=i();s.open[e]=t,c(s)};n?.addEventListener("click",t=>{if(!(t.target instanceof Element))return;const e=t.target.closest("summary")?.closest("details");if(!e)return;const s=e.querySelector("sl-sidebar-restore"),r=parseInt(s?.dataset.index||"");isNaN(r)||l(!e.open,r)});addEventListener("visibilitychange",()=>{document.visibilityState==="hidden"&&d()});addEventListener("pageHide",d);</script> <div class="lg:sl-flex astro-67yu43on"> <aside class="right-sidebar-container print:hidden astro-67yu43on"> <div class="right-sidebar astro-67yu43on"> <script type="module" src="/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.hwBsy0Mo.js"></script><script type="module" src="/_astro/TableOfContents.astro_astro_type_script_index_0_lang.FuRcXuRY.js"></script><div class="lg:sl-hidden astro-pb3aqygn"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-doynk5tl"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-doynk5tl"><details id="starlight__mobile-toc" class="astro-doynk5tl"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-doynk5tl"><span class="toggle sl-flex astro-doynk5tl">목차<svg aria-hidden="true" class="caret astro-doynk5tl astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-doynk5tl"></span></summary><div class="dropdown astro-doynk5tl"><ul class="isMobile astro-gnoq344e" style="--depth: 0;"> <li class="astro-gnoq344e" style="--depth: 0;"> <a href="#_top" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">개요</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#한눈에-보기" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">한눈에 보기</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#주문-생성기-넣는-도구가-아니라-대조하는-도구" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">주문 생성기: 넣는 도구가 아니라 대조하는 도구</span> </a> <ul class="isMobile astro-gnoq344e" style="--depth: 1;"> <li class="astro-gnoq344e" style="--depth: 1;"> <a href="#품절-경쟁은-따로-켠다" class="astro-gnoq344e" style="--depth: 1;"> <span class="astro-gnoq344e" style="--depth: 1;">품절 경쟁은 따로 켠다</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 1;"> <a href="#기록된-결과" class="astro-gnoq344e" style="--depth: 1;"> <span class="astro-gnoq344e" style="--depth: 1;">기록된 결과</span> </a>  </li> </ul> </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#관리자-주문-화면의-합계를-맞춰-보기" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">관리자 주문 화면의 합계를 맞춰 보기</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#dashboard-만들기-전에-먼저-확인한-것" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">dashboard: 만들기 전에 먼저 확인한 것</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#대조에서-틀린-숫자" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">대조에서 틀린 숫자</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#알림-규칙-다섯" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">알림 규칙 다섯</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#한계" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">한계</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#근거" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">근거</span> </a>  </li> </ul></div></details></nav></mobile-starlight-toc></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-pb3aqygn"><div class="sl-container astro-pb3aqygn"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">목차</h2><ul class="astro-gnoq344e" style="--depth: 0;"> <li class="astro-gnoq344e" style="--depth: 0;"> <a href="#_top" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">개요</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#한눈에-보기" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">한눈에 보기</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#주문-생성기-넣는-도구가-아니라-대조하는-도구" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">주문 생성기: 넣는 도구가 아니라 대조하는 도구</span> </a> <ul class="astro-gnoq344e" style="--depth: 1;"> <li class="astro-gnoq344e" style="--depth: 1;"> <a href="#품절-경쟁은-따로-켠다" class="astro-gnoq344e" style="--depth: 1;"> <span class="astro-gnoq344e" style="--depth: 1;">품절 경쟁은 따로 켠다</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 1;"> <a href="#기록된-결과" class="astro-gnoq344e" style="--depth: 1;"> <span class="astro-gnoq344e" style="--depth: 1;">기록된 결과</span> </a>  </li> </ul> </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#관리자-주문-화면의-합계를-맞춰-보기" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">관리자 주문 화면의 합계를 맞춰 보기</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#dashboard-만들기-전에-먼저-확인한-것" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">dashboard: 만들기 전에 먼저 확인한 것</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#대조에서-틀린-숫자" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">대조에서 틀린 숫자</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#알림-규칙-다섯" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">알림 규칙 다섯</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#한계" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">한계</span> </a>  </li><li class="astro-gnoq344e" style="--depth: 0;"> <a href="#근거" class="astro-gnoq344e" style="--depth: 0;"> <span class="astro-gnoq344e" style="--depth: 0;">근거</span> </a>  </li> </ul></nav></starlight-toc></div></div> </div> </aside> <div class="main-pane astro-67yu43on">  <main data-pagefind-body class="astro-bguv2lll" lang="ko" dir="ltr">   <div class="kakao-ad-container kakao-ad-top astro-kggsjsm4"> <!-- PC: 728x90 --> <div class="ad-pc astro-kggsjsm4"> <ins class="kakao_ad_area astro-kggsjsm4" style="display:none;" data-ad-unit="DAN-zPDP0gYVaGwOEH3v" data-ad-width="728" data-ad-height="90"></ins> </div> <!-- Mobile has no top slot: the 250x250 unit lives in Footer so content comes first. --> </div> <!-- Footer owns the single AdFit loader, after both top and bottom slots. --> <script type="module" src="/_astro/ImageZoom.astro_astro_type_script_index_0_lang.J1tlcSSG.js"></script><script type="module">class y extends HTMLElement{connectedCallback(){const t=this.querySelector("dialog"),s=this.querySelector("iframe"),d=this.querySelector("h2"),u=this.querySelector("[data-viewer-close]"),w=this.querySelector("[data-viewer-new-tab]"),m=new AbortController,n={signal:m.signal};let c=null,a=null,f="",r={x:0,y:0};const h=()=>{c&&(s.removeAttribute("src"),a===null?document.body.removeAttribute("style"):document.body.setAttribute("style",a),document.documentElement.style.overflow=f,window.scrollTo({left:r.x,top:r.y,behavior:"instant"}),c.focus({preventScroll:!0}),c=null)},i=()=>{t.open&&t.close(),h()};document.addEventListener("click",e=>{if(!(e.target instanceof Element)||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;const o=e.target.closest("a[data-html-viewer]");if(!o||t.open||typeof t.showModal!="function")return;const l=new URL(o.href);l.origin!==location.origin||!l.pathname.startsWith("/diagrams/")||!l.pathname.endsWith(".html")||(e.preventDefault(),c=o,r={x:window.scrollX,y:window.scrollY},a=document.body.getAttribute("style"),f=document.documentElement.style.overflow,document.documentElement.style.overflow="hidden",Object.assign(document.body.style,{position:"fixed",top:`-${r.y}px`,left:`-${r.x}px`,width:"100%"}),d.textContent=o.dataset.viewerTitle||"Interactive Diagram",s.title=d.textContent,l.searchParams.delete("embed"),w.href=l.href,l.searchParams.set("viewer","dialog"),s.src=l.href,t.showModal(),u.focus({preventScroll:!0}))},n),u.addEventListener("click",i,n),t.addEventListener("cancel",e=>{e.preventDefault(),i()},n),t.addEventListener("close",h,n),t.addEventListener("click",e=>{if(e.target!==t)return;const o=t.getBoundingClientRect();(e.clientX<o.left||e.clientX>o.right||e.clientY<o.top||e.clientY>o.bottom)&&i()},n),window.addEventListener("message",e=>{t.open&&e.source===s.contentWindow&&e.origin==="null"&&e.data?.type==="html-diagram:close"&&i()},n),this.cleanup=()=>{i(),m.abort()}}cleanup;disconnectedCallback(){this.cleanup?.()}}customElements.get("html-diagram-viewer")||customElements.define("html-diagram-viewer",y);</script> <div class="content-panel astro-7nkwcw3z"> <div class="sl-container astro-7nkwcw3z"> <h1 id="_top" class="astro-j6tvhyss">주문 생성기로 숫자를 맞춰 본 운영 dashboard와 알림</h1>   <div class="post-meta not-content astro-guvttfii"> <time class="post-date astro-guvttfii" datetime="2027-01-01"> 2027-01-01 </time> <a href="https://github.com/noisonnoiton" class="post-author astro-guvttfii"> <img src="https://avatars.githubusercontent.com/u/39892319?v=4" alt="noisonnoiton" class="author-avatar astro-guvttfii" width="24" height="24" loading="eager"> <span class="author-name astro-guvttfii">noisonnoiton</span> </a> </div>  </div> </div> <div class="content-panel astro-7nkwcw3z"> <div class="sl-container astro-7nkwcw3z"> <starlight-image-zoom> <template class="astro-vjux6bgf"> <dialog class="starlight-image-zoom-dialog astro-vjux6bgf"> <button aria-label="Unzoom image" class="starlight-image-zoom-control astro-vjux6bgf"> <svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24" class="astro-vjux6bgf"> <use href="#starlight-image-zoom-icon-unzoom" class="astro-vjux6bgf"></use> </svg> </button> <figure class="astro-vjux6bgf"></figure> </dialog> </template> <svg xmlns="http://www.w3.org/2000/svg" style="display:none" class="astro-vjux6bgf"> <symbol id="starlight-image-zoom-icon-zoom" viewBox="0 0 24 24" class="astro-vjux6bgf"> <path d="M9.79 12.79 4 18.59V17a1 1 0 0 0-2 0v4a1 1 0 0 0 .08.38 1 1 0 0 0 .54.54A1 1 0 0 0 3 22h4a1 1 0 0 0 0-2H5.41l5.8-5.79a1 1 0 0 0-1.42-1.42ZM21.92 2.62a1 1 0 0 0-.54-.54A1 1 0 0 0 21 2h-4a1 1 0 0 0 0 2h1.59l-5.8 5.79a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0L20 5.41V7a1 1 0 0 0 2 0V3a1 1 0 0 0-.08-.38Z" class="astro-vjux6bgf"></path> </symbol> <symbol id="starlight-image-zoom-icon-unzoom" viewBox="0 0 24 24" class="astro-vjux6bgf"> <path d="M21.71 2.29a1 1 0 0 0-1.42 0l-5.79 5.8V6.5a1 1 0 0 0-2 0v4a1 1 0 0 0 .08.38 1 1 0 0 0 .54.54 1 1 0 0 0 .38.08h4a1 1 0 0 0 0-2h-1.59l5.8-5.79a1 1 0 0 0 0-1.42ZM10.88 12.58a1 1 0 0 0-.38-.08h-4a1 1 0 0 0 0 2h1.59l-5.8 5.79a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l5.79-5.8v1.59a1 1 0 0 0 2 0v-4a1 1 0 0 0-.08-.38 1 1 0 0 0-.54-.54Z" class="astro-vjux6bgf"></path> </symbol> </svg> </starlight-image-zoom>    <html-diagram-viewer class="astro-kqjzm3fr"> <dialog data-html-viewer-dialog aria-labelledby="html-viewer-title" class="astro-kqjzm3fr"> <header class="viewer-bar astro-kqjzm3fr"> <h2 id="html-viewer-title" class="astro-kqjzm3fr">Interactive Diagram</h2> <div class="viewer-actions astro-kqjzm3fr"> <a data-viewer-new-tab target="_blank" rel="noopener noreferrer" class="astro-kqjzm3fr">새 탭 ↗</a> <button data-viewer-close type="button" autofocus aria-label="HTML 뷰어 닫기" class="astro-kqjzm3fr">닫기 ×</button> </div> </header> <iframe title="Interactive HTML Diagram" sandbox="allow-scripts allow-downloads" referrerpolicy="no-referrer" class="astro-kqjzm3fr"></iframe> </dialog> </html-diagram-viewer>   <div class="sl-markdown-content">  <p>poppy-shop은 trace와 metric을 모으고 있었지만 저장소에 dashboard가 하나도 없었다. 무엇을 볼지는 매번 Grafana의 Explore에서 찾았다. 더 큰 문제는 볼 것이 없었다는 점이다. 로컬에는 주문이 거의 없었고, 테스트는 주문을 하나씩 넣었다. 여러 회원이 동시에 주문할 때 재고, 결제, 취소가 맞게 끝나는지는 본 적이 없었다.</p>
+<p>그래서 순서를 이렇게 잡았다. 먼저 주문을 한꺼번에 넣고 결과를 스스로 대조하는 도구를 만든다. 그다음 관리자 주문 화면과 운영 dashboard를 만들고, 화면의 숫자가 도구의 요약과 같은지 본다. 이 글은 그 세 가지를 만든 판단과, 대조에서 실제로 틀렸던 숫자를 적는다. trace가 어떻게 이어지는지는 <a href="/blogs/014_poppy_shop/operations/otel-lgtm/">OpenTelemetry와 Grafana LGTM</a>에 있다.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="한눈에-보기">한눈에 보기</h2><a class="sl-anchor-link" href="#한눈에-보기"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentcolor" d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 0 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 1 0-1.42-1.42Zm8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 0 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 1 0 1.42 1.42l3.88-3.89a4.49 4.49 0 0 0 0-6.33ZM8.83 15.17a1 1 0 0 0 1.1.22 1 1 0 0 0 .32-.22l4.92-4.92a1 1 0 0 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42Z"></path></svg></span><span class="sr-only" data-pagefind-ignore="">섹션 제목: “한눈에 보기”</span></a></div>
+<ul>
+<li>주문 생성기(<code dir="auto">platform/order-traffic</code>)는 부하 측정 도구가 아니다. 주문을 넣고, 모든 주문과 재고가 기대한 상태로 끝났는지 대조해서 틀리면 0이 아닌 코드로 끝나는 검사 도구다.</li>
+<li>dashboard는 하나다. 위에서부터 서비스 상태, 주문, 요청, event, LLM 순서로 본다.</li>
+<li>알림 규칙은 다섯이다. 울렸을 때 무엇을 볼지 적지 못하는 규칙은 두지 않았다.</li>
+<li>주문과 결제 수는 서비스에 counter를 새로 넣지 않고 event 발행 span에서 센다.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>만든 것</th><th>intent</th><th>숫자를 맞춘 상대</th></tr></thead><tbody><tr><td>주문 생성기</td><td>0029</td><td>서버의 주문 목록과 상품 재고</td></tr><tr><td>관리자 주문 화면</td><td>0031</td><td>주문 생성기의 요약</td></tr><tr><td>운영 dashboard와 알림</td><td>0032</td><td>주문 생성기의 요약</td></tr></tbody></table>
+<div class="sl-heading-wrapper level-h2"><h2 id="주문-생성기-넣는-도구가-아니라-대조하는-도구">주문 생성기: 넣는 도구가 아니라 대조하는 도구</h2><a class="sl-anchor-link" href="#주문-생성기-넣는-도구가-아니라-대조하는-도구"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentcolor" d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 0 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 1 0-1.42-1.42Zm8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 0 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 1 0 1.42 1.42l3.88-3.89a4.49 4.49 0 0 0 0-6.33ZM8.83 15.17a1 1 0 0 0 1.1.22 1 1 0 0 0 .32-.22l4.92-4.92a1 1 0 0 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42Z"></path></svg></span><span class="sr-only" data-pagefind-ignore="">섹션 제목: “주문 생성기: 넣는 도구가 아니라 대조하는 도구”</span></a></div>
+<p>생성기는 Rust CLI다. 가짜 회원이 가입하고, test 카드를 등록하고, 상품을 담아 주문한다. 결과는 승인, 결제 거절, 결제 시간 초과, 회원 취소가 섞인다. 기본 비율은 70, 10, 10, 10이다.</p>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.l5ktc.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame is-terminal has-title not-content"><figcaption class="header"><span class="title">platform/order-traffic/README.md</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">cargo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">run</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--release</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-p</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">order-traffic</span><span style="--0:#D6DEEB;--1:#403F53">                 </span><span style="--0:#919F9F;--1:#5F636F"># 회원 20명, 주문 200개</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">cargo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">run</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--release</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-p</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">order-traffic</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--sell-out</span><span style="--0:#D6DEEB;--1:#403F53">   </span><span style="--0:#919F9F;--1:#5F636F"># 끝난 뒤 품절 경쟁까지</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">cargo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">run</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--release</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-p</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">order-traffic</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--mix</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">80,10,0,10</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="cargo run --release -p order-traffic                 # 회원 20명, 주문 200개cargo run --release -p order-traffic -- --sell-out   # 끝난 뒤 품절 경쟁까지cargo run --release -p order-traffic -- --mix 80,10,0,10"><div></div></button></div></figure></div>
+<p>만들면서 정한 것 가운데 결과에 영향을 준 것이 넷이다(<code dir="auto">docs/specs/0029-order-traffic/spec.md</code>).</p>
+<p>회원이 쓰는 길만 쓴다. gateway의 <code dir="auto">/api</code>만 부르고 DB나 서비스 port에 직접 닿지 않는다. 생성기가 지나간 길이 곧 브라우저가 지나는 길이어야 대조에 의미가 있다.</p>
+<p>seed는 회원의 행동만 정한다. 같은 seed면 회원마다 같은 상품, 수량, 결제 결과가 나온다. 요청이 서버에 닿는 순서는 정하지 않는다. 그 순서가 달라도 결과가 같아야 한다는 것이 이 도구가 하는 검사이기 때문이다.</p>
+<p>기대값은 계획이 아니라 서버의 주문 목록에서 계산한다. 재고는 환불까지 끝난 뒤 상품마다 <code dir="auto">앞 재고 - 확정된 수량</code>과 비교한다. 이렇게 하면 주문 상태가 틀린 것과 재고가 틀린 것을 나눠 볼 수 있다. 접수에 실패해도 다시 보내지 않고, 끝에 회원의 주문 목록을 읽어 응답 없이 접수됐거나 두 번 접수된 주문을 찾는다.</p>
+<p>남의 시스템에 쓰지 못하게 한다. 기본 대상은 <code dir="auto">localhost</code>이고, 다른 주소는 <code dir="auto">--allow-remote</code>를 따로 밝혀야 쓴다. 자연어 검색, 사진 검색, chat처럼 LLM 비용이 드는 API는 부르지 않는다.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="품절-경쟁은-따로-켠다">품절 경쟁은 따로 켠다</h3><a class="sl-anchor-link" href="#품절-경쟁은-따로-켠다"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentcolor" d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 0 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 1 0-1.42-1.42Zm8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 0 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 1 0 1.42 1.42l3.88-3.89a4.49 4.49 0 0 0 0-6.33ZM8.83 15.17a1 1 0 0 0 1.1.22 1 1 0 0 0 .32-.22l4.92-4.92a1 1 0 0 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42Z"></path></svg></span><span class="sr-only" data-pagefind-ignore="">섹션 제목: “품절 경쟁은 따로 켠다”</span></a></div>
+<p>seed 데이터의 재고는 상품마다 100,000개다. 주문 200개로는 재고를 다투는 일이 생기지 않는다. spec 리뷰는 “이것이 없으면 도구의 가장 큰 쓸모가 빠진다”며 <code dir="auto">--sell-out</code>을 넣는 데 동의했다(<code dir="auto">docs/review/feature-0029-order-traffic.md</code>).</p>
+<p><code dir="auto">--sell-out</code>은 가장 싼 상품의 재고를 셋으로 나눈 수량을 회원 10명이 동시에 주문한다. 누가 먼저 도착하든 정확히 3건만 확정되고 나머지 7건은 <code dir="auto">OUT_OF_STOCK</code>이어야 한다. 그 뒤 3건을 취소하고 재고가 돌아왔는지 본다.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="기록된-결과">기록된 결과</h3><a class="sl-anchor-link" href="#기록된-결과"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentcolor" d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 0 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 1 0-1.42-1.42Zm8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 0 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 1 0 1.42 1.42l3.88-3.89a4.49 4.49 0 0 0 0-6.33ZM8.83 15.17a1 1 0 0 0 1.1.22 1 1 0 0 0 .32-.22l4.92-4.92a1 1 0 0 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42Z"></path></svg></span><span class="sr-only" data-pagefind-ignore="">섹션 제목: “기록된 결과”</span></a></div>
+<p>리뷰어가 서비스 12개와 web을 모두 띄운 상태에서 <code dir="auto">order-traffic --sell-out</code>을 돌린 결과다. 종료 코드 0, 74.7초가 걸렸다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>종류</th><th>접수</th><th>기대대로</th><th>중앙값</th><th>최대</th></tr></thead><tbody><tr><td>approve</td><td>140</td><td>140</td><td>4.7s</td><td>5.4s</td></tr><tr><td>decline</td><td>20</td><td>20</td><td>4.9s</td><td>5.3s</td></tr><tr><td>timeout</td><td>20</td><td>20</td><td>32.5s</td><td>33.2s</td></tr><tr><td>cancel</td><td>20</td><td>20</td><td>5.0s</td><td>6.3s</td></tr></tbody></table>
+<ul>
+<li>상품 5개의 재고가 모두 <code dir="auto">앞 재고 - 확정된 수량</code>과 같았다(예: 100,000 - 137 = 99,863).</li>
+<li>취소한 주문의 결제는 환불 10, 없음 10이었다. 확정된 뒤와 접수 직후에 반씩 취소한 것과 맞는다.</li>
+<li>품절 경쟁에서는 10명이 재고 99,889개 가운데 33,296개씩 주문해 3건 확정, 7건 <code dir="auto">OUT_OF_STOCK</code>이었고, 취소 뒤 재고는 99,889로 돌아왔다.</li>
+<li>도는 동안 Java 서비스 여덟의 ERROR log는 0줄이었다.</li>
+</ul>
+<p>걸린 시간의 대부분은 기다림이다. 결제 시간 초과(30초)와 늦은 승인의 환불(60초)을 실제로 기다린다. 표의 중앙값은 주문 목록을 1초마다 읽어 잰 값이라 성능 수치로 읽으면 안 된다.</p>
+<p>도구가 틀린 것을 잡는지도 따로 검사한다. 자동 테스트는 fake server를 쓰는데, 이 server를 하나씩 틀리게 만든다. 재고를 안 돌려줌, 두 번 돌려줌, 확정인데 안 줄임, 끝나지 않는 주문, 환불 안 됨, 두 번 접수, 품절 경쟁에서 4건 확정 같은 경우다. 생성기가 종료 코드 1과 이유로 끝나야 통과한다. 검사 도구를 믿으려면 검사 도구가 틀린 답을 알아보는지 먼저 봐야 한다.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="관리자-주문-화면의-합계를-맞춰-보기">관리자 주문 화면의 합계를 맞춰 보기</h2><a class="sl-anchor-link" href="#관리자-주문-화면의-합계를-맞춰-보기"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentcolor" d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 0 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 1 0-1.42-1.42Zm8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 0 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 1 0 1.42 1.42l3.88-3.89a4.49 4.49 0 0 0 0-6.33ZM8.83 15.17a1 1 0 0 0 1.1.22 1 1 0 0 0 .32-.22l4.92-4.92a1 1 0 0 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42Z"></path></svg></span><span class="sr-only" data-pagefind-ignore="">섹션 제목: “관리자 주문 화면의 합계를 맞춰 보기”</span></a></div>
+<p>관리자 주문 화면(intent 0031)은 여러 회원의 주문 목록과 기간별 요약을 보여 준다. 수용 기준 가운데 하나가 “매출은 확정된 주문만 더하고, 주문 생성기의 주문과 합이 맞는다”였다. 리뷰어는 생성기를 돌리기 앞뒤의 화면 값 차이를 생성기 요약과 대조했다(<code dir="auto">docs/review/feature-0031-admin-orders-evidence.md</code>).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>값</th><th>화면의 차이</th><th>대조한 값</th></tr></thead><tbody><tr><td>확정, 취소</td><td>+140, +60</td><td>생성기 요약과 같다</td></tr><tr><td>상품별 수량</td><td>137, 104, 111, 97, 108</td><td>생성기의 confirmed 다섯과 같다</td></tr><tr><td>매출</td><td>206,578,400</td><td>목록을 끝까지 읽어 더한 확정 주문의 총액, 상품별 매출의 합과 같다</td></tr></tbody></table>
+<p>취소 60은 거절 20, 시간 초과 20, 회원 취소 20의 합이다. 손으로 주문 몇 개를 넣어서는 이런 대조를 할 수 없다. 화면이 틀렸는지 생성기가 틀렸는지를 가릴 기준이 서버의 주문 목록 하나로 모여 있다는 점이 쓸모 있었다.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="dashboard-만들기-전에-먼저-확인한-것">dashboard: 만들기 전에 먼저 확인한 것</h2><a class="sl-anchor-link" href="#dashboard-만들기-전에-먼저-확인한-것"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentcolor" d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 0 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 1 0-1.42-1.42Zm8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 0 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 1 0 1.42 1.42l3.88-3.89a4.49 4.49 0 0 0 0-6.33ZM8.83 15.17a1 1 0 0 0 1.1.22 1 1 0 0 0 .32-.22l4.92-4.92a1 1 0 0 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42Z"></path></svg></span><span class="sr-only" data-pagefind-ignore="">섹션 제목: “dashboard: 만들기 전에 먼저 확인한 것”</span></a></div>
+<p>dashboard의 spec은 “먼저 확인한 것” 표로 시작한다. <code dir="auto">grafana/otel-lgtm</code> container와 product 서비스 하나만 띄워 본 결과다(<code dir="auto">docs/specs/0032-operations-dashboard/spec.md</code>). 여기서 설계가 거의 정해졌다.</p>
+<ul>
+<li>image 안의 Tempo가 이미 span에서 metric을 만든다. 언어와 상관없이 모든 서비스가 나온다. Rust 서비스는 metric을 보내지 않지만 요청 수와 응답 시간은 볼 수 있다.</li>
+<li>발행 span으로 센 event 수가 실제 발행 37건과 같았다.</li>
+<li><code dir="auto">increase</code>의 기본 계산은 구간을 늘여 추정한다. 37건이 55.5로 나왔다. Prometheus의 <code dir="auto">promql-extended-range-selectors</code> 기능을 켜고 <code dir="auto">increase(x[r] anchored)</code>로 쓰면 37이다.</li>
+<li>알림 파일이 틀리면 Grafana가 뜨지 않고 container 전체가 멈춘다. trace와 log도 볼 수 없게 된다.</li>
+</ul>
+<p>마지막 항목 때문에 <code dir="auto">infra/grafana/check.sh</code>를 두었다. 새 lgtm container 하나를 임의 port로 띄워 dashboard와 규칙이 읽혔는지, 모든 query가 오류 없이 도는지, 빈 상태에서 값이 0인지 본다.</p>
+<p>주문과 결제 수를 무엇으로 셀지가 가장 큰 결정이었다. 서비스에 counter를 넣지 않고 event 발행 span의 metric으로 센다. 이미 있고, 확인해 보니 정확했다. 실패한 발행 span은 뺀다. relay가 다시 보내므로 넣으면 두 번 센다.</p>
+<p>서비스가 꺼졌는지는 collector의 <code dir="auto">http_check</code>가 15초마다 확인한다. Rust 서비스는 metric을 보내지 않아 “metric이 끊김”으로는 알 수 없었고, 이 방식은 서비스 코드를 바꾸지 않는다.</p>
+<div class="expressive-code"><figure class="frame has-title not-content"><figcaption class="header"><span class="title">infra/grafana/otelcol.yaml</span></figcaption><pre data-language="yaml"><code><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># traceparent의 끝 00은 "기록하지 않음"이다. 확인 요청이 trace를 만들지 않게 한다</span></div></div><div class="ec-line"><div class="code"><span style="--0:#7FDBCA;--1:#111111">receivers</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#7FDBCA;--1:#111111">http_check</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#111111">collection_interval</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#ECC48D;--1:#3B61B0">15s</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#111111">targets</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">      </span></span><span style="--0:#D6DEEB;--1:#403F53">- { </span><span style="--0:#7FDBCA;--1:#111111">endpoint</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">http://gateway:8080/actuator/health</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#111111">method</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#ECC48D;--1:#3B61B0">GET</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#111111">timeout</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#ECC48D;--1:#3B61B0">5s</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#111111">headers</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#C792EA;--1:#8844AE">&#x26;</span><span style="--0:#D6DEEB;--1:#403F53">untraced { </span><span style="--0:#7FDBCA;--1:#111111">traceparent</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">00-00000000000000000000000000000001-0000000000000001-00</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> } }</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">      </span></span><span style="--0:#D6DEEB;--1:#403F53">- { </span><span style="--0:#7FDBCA;--1:#111111">endpoint</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">http://product:8081/actuator/health</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#111111">method</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#ECC48D;--1:#3B61B0">GET</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#111111">timeout</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#ECC48D;--1:#3B61B0">5s</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#111111">headers</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#C5E478;--1:#3B61B0">untraced</span><span style="--0:#D6DEEB;--1:#403F53"> }</span></div></div><div class="ec-line"><div class="code"><span class="indent">      </span><span style="--0:#919F9F;--1:#5F636F"># (나머지 서비스 9개 줄임)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="# traceparent의 끝 00은 &#x22;기록하지 않음&#x22;이다. 확인 요청이 trace를 만들지 않게 한다receivers:  http_check:    collection_interval: 15s    targets:      - { endpoint: &#x22;http://gateway:8080/actuator/health&#x22;, method: GET, timeout: 5s, headers: &#x26;untraced { traceparent: &#x22;00-00000000000000000000000000000001-0000000000000001-00&#x22; } }      - { endpoint: &#x22;http://product:8081/actuator/health&#x22;, method: GET, timeout: 5s, headers: *untraced }      # (나머지 서비스 9개 줄임)"><div></div></button></div></figure></div>
+<p>두 가지가 눈에 띈다. <code dir="auto">timeout: 5s</code>는 처음에는 없었다. 제한이 없으면 느린 서비스 하나를 기다리느라 나머지도 꺼진 것으로 보였다. <code dir="auto">traceparent</code>의 끝 <code dir="auto">00</code>은 15초마다 오는 확인 요청이 trace를 만들지 않게 한다.</p>
+<p>event가 밀리는 것은 볼 metric이 없어서 <code dir="auto">platform/messaging</code>에 gauge 둘을 더했다. 구독하는 쪽이 아니라 stream을 가진 발행 서비스가 15초마다 잰다. 그래서 구독 서비스가 꺼져 있어도 밀림이 보이고, Java가 아닌 search의 구독도 함께 나온다.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="대조에서-틀린-숫자">대조에서 틀린 숫자</h2><a class="sl-anchor-link" href="#대조에서-틀린-숫자"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentcolor" d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 0 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 1 0-1.42-1.42Zm8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 0 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 1 0 1.42 1.42l3.88-3.89a4.49 4.49 0 0 0 0-6.33ZM8.83 15.17a1 1 0 0 0 1.1.22 1 1 0 0 0 .32-.22l4.92-4.92a1 1 0 0 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42Z"></path></svg></span><span class="sr-only" data-pagefind-ignore="">섹션 제목: “대조에서 틀린 숫자”</span></a></div>
+<p>구현 리뷰의 처음 판에서 Major 2건과 Minor 2건이 나왔다(<code dir="auto">docs/review/feature-0032-operations-dashboard.md</code>). Major 둘은 모두 “화면에 숫자는 나오는데 틀린 숫자”였다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>#</th><th>심각도</th><th>문제</th><th>고친 뒤 확인</th></tr></thead><tbody><tr><td>R32-1</td><td>Major</td><td>예약보다 취소가 먼저 온 주문 10건을 재고 부족으로 셌다</td><td>품절 경쟁까지 돌려 생성기와 같은 7</td></tr><tr><td>R32-2</td><td>Major</td><td>search가 token 수를 문자열로 남겨 합계가 0이었다</td><td>진짜 호출 3번에 입력 1,173, 출력 100</td></tr><tr><td>R32-3</td><td>Minor</td><td>notification의 p95에 stream 연결이 들어가 16.4초였다</td><td>경로를 뺀 뒤 62ms</td></tr><tr><td>R32-4</td><td>Minor</td><td>값이 있어도 범례에 none이 보였다</td><td>화면에서 보이지 않는다</td></tr></tbody></table>
+<p>R32-1은 생성기가 없었다면 찾기 어려웠다. 처음 판은 재고 예약 거절 event의 발행 span을 “재고 부족”으로 셌다. 그런데 거절 event에는 재고 부족과 “예약보다 먼저 취소된 주문”이 섞여 있고, span에는 이유가 없다. 생성기는 회원 취소의 반을 접수 직후에 하므로 그런 주문이 정확히 10건 생겼고, 품절 경쟁을 돌리지 않았는데도 재고 부족이 10으로 보였다. 재고 부족만은 product의 counter로 세도록 바꿨다. counter는 발행 adapter에 두고 commit된 것만 세므로 domain에는 관측 코드가 들어가지 않는다.</p>
+<p>R32-2는 언어 경계에서 난 일이다. Rust의 <code dir="auto">tracing</code>은 부호 없는 정수를 span에 문자열로 남긴다. 문자열은 더해지지 않아 token 합계가 0이었다. <code dir="auto">i64</code>로 적도록 고치고 테스트로 지킨다(커밋 <code dir="auto">87b8b0f</code>). 고치기 전에 테스트가 실패하는 것을 먼저 봤다.</p>
+<p>고친 판에서 200건과 품절 경쟁 10건을 돌린 뒤의 숫자는 접수 210, 확정 153, 취소 70, 결제 성공 153, 결제 실패 20, 재고 부족 7이었다. 확정 153은 생성기의 승인 140과 다르다. dashboard의 확정은 “확정된 적이 있는 주문”이라 확정 뒤 취소한 10건과 품절 경쟁에서 확정됐다 취소한 3건이 들어간다. 이 정의는 panel 설명에도 적었다.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="알림-규칙-다섯">알림 규칙 다섯</h2><a class="sl-anchor-link" href="#알림-규칙-다섯"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentcolor" d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 0 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 1 0-1.42-1.42Zm8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 0 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 1 0 1.42 1.42l3.88-3.89a4.49 4.49 0 0 0 0-6.33ZM8.83 15.17a1 1 0 0 0 1.1.22 1 1 0 0 0 .32-.22l4.92-4.92a1 1 0 0 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42Z"></path></svg></span><span class="sr-only" data-pagefind-ignore="">섹션 제목: “알림 규칙 다섯”</span></a></div>
+<p>intent의 제약이 규칙 수를 정했다. “알림은 적게 둔다. 울렸을 때 무엇을 볼지 적지 못하는 규칙은 두지 않는다.” 규칙마다 <code dir="auto">docs/guides/alerts.md</code>에 같은 이름의 절이 있고 규칙의 <code dir="auto">runbook</code>이 그 절을 가리킨다. 알림을 Slack이나 email로 보내는 것은 비목표라 Grafana 화면에서만 본다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>규칙</th><th>조건</th><th>처음 볼 것</th></tr></thead><tbody><tr><td>Service down</td><td>최근 1시간 안에 켜져 있던 서비스가 45초 동안 응답이 없고 그 상태가 1분 이어짐</td><td>그 서비스의 process와 log</td></tr><tr><td>High error rate</td><td>5분 동안 한 서비스의 요청이 20건 이상이고 5xx가 5%를 넘음</td><td>오류 난 trace</td></tr><tr><td>Event given up</td><td>재시도를 다 썼거나, 형식이 틀렸거나, 발행을 포기한 event가 0보다 큼</td><td>ERROR log의 event id</td></tr><tr><td>Events backing up</td><td>밀린 수가 5분 동안 한 번도 0이 되지 않음</td><td>그 구독의 서비스, NATS</td></tr><tr><td>Payment failures</td><td>10분 동안 결제 결과가 10건 이상이고 절반 넘게 실패</td><td>payment log, 등록된 test 카드</td></tr></tbody></table>
+<p>“최근 1시간 안에 켜져 있던”이라는 조건은 로컬 사정에서 나왔다. <code dir="auto">docker compose up</code>만 하고 서비스는 띄우지 않은 상태가 정상이므로 한 번도 켜지 않은 서비스는 울리지 않아야 한다.</p>
+<p>“Event given up”은 문서에 굵게 적은 주의가 있다. 그 서비스를 다시 띄우면 counter가 0이 되어 알림도 꺼진다. 해결됐다는 뜻이 아니다. 다시 띄우기 전에 event id를 적어 둔다.</p>
+<p>실제로 울려 본 기록은 이렇다(<code dir="auto">docs/review/feature-0032-operations-evidence.md</code>).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>규칙</th><th>어떻게 울렸나</th><th>회복</th></tr></thead><tbody><tr><td>Service down</td><td>cart를 끄고 108초에 firing</td><td>다시 켜고 31초에 정상</td></tr><tr><td>High error rate</td><td>PostgreSQL을 꺼서 product와 search가 낸 500 48건</td><td>보지 않음</td></tr><tr><td>Event given up</td><td>흉내 낸 값(OTLP로 보낸 <code dir="auto">exhausted</code> 1)</td><td>값이 끊겨 꺼지는 것만 봄</td></tr><tr><td>Events backing up</td><td>search를 끄고 product가 event 3건을 발행, 5분 뒤</td><td>search를 켜고 28초 뒤</td></tr><tr><td>Payment failures</td><td>흉내 낸 값(발행 span 실패 9, 성공 4)</td><td>10분이 지나 꺼짐</td></tr></tbody></table>
+<p>다섯 가운데 둘은 실제 장애가 아니라 흉내 낸 값으로 울렸다. 근거 표가 그 차이를 감추지 않고 적은 점이 나중에 읽을 때 도움이 된다. 근거 표를 쓰는 방식은 <a href="/blogs/014_poppy_shop/review/evidence-tables/">수용 기준 근거 표와 재리뷰</a>에서 다룬다.</p>
+<p>주문이 몰릴 때 발행 대기가 22까지 보인 일도 기록에 있다. outbox의 가장 긴 대기는 0.54초였다. 재는 간격 때문에 생긴 값이고, 밀림 알림은 5분 동안 한 번도 0이 되지 않아야 울리므로 울리지 않았다.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="한계">한계</h2><a class="sl-anchor-link" href="#한계"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentcolor" d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 0 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 1 0-1.42-1.42Zm8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 0 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 1 0 1.42 1.42l3.88-3.89a4.49 4.49 0 0 0 0-6.33ZM8.83 15.17a1 1 0 0 0 1.1.22 1 1 0 0 0 .32-.22l4.92-4.92a1 1 0 0 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42Z"></path></svg></span><span class="sr-only" data-pagefind-ignore="">섹션 제목: “한계”</span></a></div>
+<ul>
+<li>span으로 세는 수는 로컬이 모든 요청을 trace하기 때문에 맞는다. sampling을 낮추면 수가 줄어든다. cluster의 관측 구성은 이 intent의 비목표였다.</li>
+<li>lgtm container를 다시 만들면 기록이 사라진다. 재고 부족 수는 고른 기간 안에 product를 다시 띄우면 그 전의 것이 빠진다.</li>
+<li>발행은 성공했는데 발행 기록에 실패하면 relay가 한 번 더 보내고, 그 event는 두 번 세어진다.</li>
+<li>Linux Docker에서는 container가 호스트의 서비스에 닿지 않아 모든 서비스가 꺼짐으로 보인다. 그 환경에서는 확인하지 않았다.</li>
+<li>gateway의 p95는 보이지 않는다. span 이름이 <code dir="auto">/api/**</code> 하나라 끝나지 않는 stream을 가를 수 없다.</li>
+<li><code dir="auto">check.sh</code>는 CI에 없다. lgtm image가 3.5GB다.</li>
+<li>생성기는 상한(회원 100명, 주문 2,000개, 동시 50)으로는 돌려 보지 않았다. 재고는 상품별 합으로 보므로 덜 되돌린 수량과 더 되돌린 수량이 같으면 찾지 못한다.</li>
+<li>같은 seed의 결과가 같은지는 fake server 테스트로 확인했고, 전체 stack에서 두 번 돌려 비교하지는 않았다.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="근거">근거</h2><a class="sl-anchor-link" href="#근거"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentcolor" d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 0 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 1 0-1.42-1.42Zm8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 0 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 1 0 1.42 1.42l3.88-3.89a4.49 4.49 0 0 0 0-6.33ZM8.83 15.17a1 1 0 0 0 1.1.22 1 1 0 0 0 .32-.22l4.92-4.92a1 1 0 0 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42Z"></path></svg></span><span class="sr-only" data-pagefind-ignore="">섹션 제목: “근거”</span></a></div>
+<ul>
+<li><code dir="auto">docs/intents/0029-order-traffic.md</code>, <code dir="auto">docs/specs/0029-order-traffic/spec.md</code>, <code dir="auto">platform/order-traffic/README.md</code></li>
+<li><code dir="auto">docs/review/feature-0029-order-traffic.md</code>, <code dir="auto">docs/review/phase-11-order-traffic-evidence.md</code></li>
+<li><code dir="auto">docs/review/feature-0031-admin-orders-evidence.md</code></li>
+<li><code dir="auto">docs/intents/0032-operations-dashboard.md</code>, <code dir="auto">docs/specs/0032-operations-dashboard/spec.md</code>, <code dir="auto">docs/guides/alerts.md</code></li>
+<li><code dir="auto">docs/review/feature-0032-operations-dashboard.md</code>, <code dir="auto">docs/review/feature-0032-operations-evidence.md</code></li>
+<li><code dir="auto">infra/grafana/alerting.yaml</code>, <code dir="auto">infra/grafana/otelcol.yaml</code>, <code dir="auto">infra/grafana/check.sh</code></li>
+<li>커밋 <code dir="auto">ba30224</code>, <code dir="auto">8e7fd12</code>, <code dir="auto">6dccec0</code>, <code dir="auto">85e1001</code>, <code dir="auto">4aa7fe3</code>, <code dir="auto">87b8b0f</code></li>
+</ul>  </div> <footer class="sl-flex astro-3yyafb3n"> <div class="meta sl-flex astro-3yyafb3n">  <p>마지막 업데이트: <time datetime="2026-12-31T12:06:54.000Z">2026. 12. 31.</time></p> </div> <div class="pagination-links print:hidden astro-u2l5gyhi" dir="ltr"> <a href="/blogs/014_poppy_shop/operations/otel-lgtm/" rel="prev" class="astro-u2l5gyhi"> <svg aria-hidden="true" class="astro-u2l5gyhi astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg> <span class="astro-u2l5gyhi"> 이전 페이지 <br class="astro-u2l5gyhi"> <span class="link-title astro-u2l5gyhi">OpenTelemetry와 LGTM</span> </span> </a> <a href="/blogs/014_poppy_shop/operations/testcontainers-no-h2/" rel="next" class="astro-u2l5gyhi"> <svg aria-hidden="true" class="astro-u2l5gyhi astro-c6vsoqas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg> <span class="astro-u2l5gyhi"> 다음 페이지 <br class="astro-u2l5gyhi"> <span class="link-title astro-u2l5gyhi">Testcontainers와 H2 금지</span> </span> </a> </div>  </footer> <section class="article-end not-content astro-enxghvos"> <div class="author-card astro-enxghvos"> <img src="https://avatars.githubusercontent.com/u/39892319?v=4" alt="" width="56" height="56" loading="lazy" class="astro-enxghvos"> <div class="astro-enxghvos"> <p class="author-name astro-enxghvos">noisonnoiton</p> <p class="author-bio astro-enxghvos">기술 글을 쓰고 검토한다. Platform Engineer로 일하며 Kubernetes 기반 플랫폼과 ModelOps 환경을 구축·운영하고, Microsoft Certified Trainer로 Azure 과정을 강의한다.</p> <p class="author-links astro-enxghvos"> <a href="/about/" class="astro-enxghvos">소개와 편집 원칙</a> <a href="https://github.com/noisonnoiton" class="astro-enxghvos">GitHub</a> </p> </div> </div> <nav class="related astro-enxghvos" aria-label="함께 읽을 글"> <p class="related-title astro-enxghvos">함께 읽을 글</p> <ul class="astro-enxghvos"> <li class="astro-enxghvos"> <a href="/blogs/014_poppy_shop/operations/otel-lgtm/" class="astro-enxghvos">주문 하나를 trace 하나로: OpenTelemetry와 Grafana LGTM</a> <time datetime="2027-01-01" class="astro-enxghvos">2027년 1월 1일</time> </li><li class="astro-enxghvos"> <a href="/blogs/014_poppy_shop/operations/playwright-e2e/" class="astro-enxghvos">Playwright e2e: 시나리오는 적게, 깨지면 실패하는지 확인하기</a> <time datetime="2027-01-01" class="astro-enxghvos">2027년 1월 1일</time> </li><li class="astro-enxghvos"> <a href="/blogs/014_poppy_shop/operations/security-audit/" class="astro-enxghvos">보안 점검에서 고친 것: 코드와 설정의 Major 두 건, 그 전에 정해 둔 경계</a> <time datetime="2027-01-01" class="astro-enxghvos">2027년 1월 1일</time> </li> </ul> </nav> </section> <!-- Giscus 댓글 --> <div class="giscus-container astro-sz7xmlte"> <script src="https://giscus.app/client.js" data-repo="noisonnoiton/noisonnoiton.github.io" data-repo-id="R_kgDOGjaniQ" data-category="Announcements" data-category-id="DIC_kwDOGjanic4C4fBW" data-mapping="pathname" data-strict="0" data-reactions-enabled="1" data-emit-metadata="0" data-input-position="top" data-theme="preferred_color_scheme" data-lang="en" data-loading="lazy" crossorigin="anonymous" async>
+  </script> </div>    <div class="kakao-ad-footer astro-sz7xmlte"> <!-- PC: 728x90 --> <div class="ad-pc astro-sz7xmlte"> <ins class="kakao_ad_area astro-sz7xmlte" style="display:none;" data-ad-unit="DAN-zPDP0gYVaGwOEH3v" data-ad-width="728" data-ad-height="90"></ins> </div> <!-- Mobile: 250x250 --> <div class="ad-mobile astro-sz7xmlte"> <ins class="kakao_ad_area astro-sz7xmlte" style="display:none;" data-ad-unit="DAN-zHXbzhtivpd6MTA0" data-ad-width="250" data-ad-height="250"></ins> </div> </div> <script src="//t1.daumcdn.net/kas/static/ba.min.js" async></script>   <footer class="site-info astro-sz7xmlte" aria-label="사이트 정보"> <div class="site-info-grid astro-sz7xmlte"> <nav aria-label="둘러보기" class="astro-sz7xmlte"> <p class="site-info-title astro-sz7xmlte">둘러보기</p> <ul class="astro-sz7xmlte"> <li class="astro-sz7xmlte"><a href="/topics/" class="astro-sz7xmlte">주제별 탐색</a></li><li class="astro-sz7xmlte"><a href="/archive/" class="astro-sz7xmlte">Archive</a></li><li class="astro-sz7xmlte"><a href="/blog/" class="astro-sz7xmlte">일상·후기</a></li><li class="astro-sz7xmlte"><a href="/rss.xml" class="astro-sz7xmlte">RSS</a></li> </ul> </nav><nav aria-label="블로그 정보" class="astro-sz7xmlte"> <p class="site-info-title astro-sz7xmlte">블로그 정보</p> <ul class="astro-sz7xmlte"> <li class="astro-sz7xmlte"><a href="/about/" class="astro-sz7xmlte">소개와 편집 원칙</a></li><li class="astro-sz7xmlte"><a href="/privacy/" class="astro-sz7xmlte">개인정보처리방침</a></li><li class="astro-sz7xmlte"><a href="https://github.com/noisonnoiton" class="astro-sz7xmlte">GitHub</a></li> </ul> </nav> <div class="astro-sz7xmlte"> <p class="site-info-title astro-sz7xmlte">피드백</p> <p class="site-info-body astro-sz7xmlte">오탈자나 기술적 오류를 발견하면 글 아래 댓글이나 GitHub로 알려주세요. 확인한 정정은 본문에 반영합니다.</p> </div> </div> <p class="site-info-copy astro-sz7xmlte">© 2026 noisonnoiton · <a href="/about/" class="astro-sz7xmlte">noisonnoiton &amp; chocolat423</a></p> </footer> </div> </div>  </main> </div> </div> </div> </div> </body></html>
